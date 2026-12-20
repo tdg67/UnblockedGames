@@ -17,6 +17,7 @@ import {
   TrendingUp,
   Sparkles,
   ExternalLink,
+  RefreshCw,
   CheckCircle2
 } from 'lucide-react';
 import initialGames from './data/games.json';
@@ -49,6 +50,7 @@ export default function App() {
   const [panicModeType, setPanicModeType] = useState('classroom');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
+  const [iframeKey, setIframeKey] = useState(0);
 
   // New game form state
   const [newTitle, setNewTitle] = useState('');
@@ -113,7 +115,6 @@ export default function App() {
     if (!newTitle || !newEmbed) return;
 
     let embedUrl = newEmbed.trim();
-    // If user pasted iframe tag instead of raw url, extract src
     if (embedUrl.includes('<iframe')) {
       const srcMatch = embedUrl.match(/src="([^"]+)"/);
       if (srcMatch && srcMatch[1]) {
@@ -136,7 +137,6 @@ export default function App() {
     const updated = [newGame, ...games];
     setGames(updated);
     
-    // Save only custom games to localStorage
     const customOnly = updated.filter(g => g.id.startsWith('custom-'));
     localStorage.setItem('arcadex_custom_games', JSON.stringify(customOnly));
 
@@ -153,7 +153,6 @@ export default function App() {
   if (isPanicActive) {
     return (
       <div className="min-h-screen bg-white text-slate-900 font-sans select-none flex flex-col">
-        {/* Fake Browser Top Bar */}
         <div className="bg-slate-100 border-b border-slate-300 px-4 py-2 flex items-center justify-between text-xs text-slate-600">
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-red-400 inline-block"></span>
@@ -219,19 +218,6 @@ export default function App() {
                   </div>
                   <span className="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded font-medium">Active</span>
                 </div>
-
-                <div className="border border-slate-200 rounded-lg p-4 flex items-center justify-between shadow-xs">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
-                      H
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-800">Quiz 4 Grades have been posted</p>
-                      <p className="text-xs text-slate-400">Yesterday</p>
-                    </div>
-                  </div>
-                  <span className="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded font-medium">Graded</span>
-                </div>
               </div>
             </div>
           </div>
@@ -241,11 +227,7 @@ export default function App() {
             <p className="text-sm text-slate-500 italic mb-6">From Wikipedia, the free encyclopedia</p>
             <div className="space-y-4 text-slate-800 leading-relaxed text-sm">
               <p>
-                <b>Photosynthesis</b> is a process used by plants and other organisms to convert light energy into chemical energy that, through cellular respiration, can later be released to fuel the organism's activities. Some of this stored chemical energy is delivered in the form of carbohydrate molecules, such as sugars and starches, which are synthesized from carbon dioxide and water.
-              </p>
-              <h2 className="text-xl font-bold text-slate-900 mt-4">Overview</h2>
-              <p>
-                Most plants, algae, and cyanobacteria perform photosynthesis; such organisms are called photoautotrophs. Photosynthesis is largely responsible for producing and maintaining the oxygen content of the Earth's atmosphere, and supplies all of the organic compounds and most of the energy necessary for life on Earth.
+                <b>Photosynthesis</b> is a process used by plants and other organisms to convert light energy into chemical energy that, through cellular respiration, can later be released to fuel the organism's activities.
               </p>
             </div>
           </div>
@@ -260,9 +242,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-slate-950">
-      {/* HEADER - Top Bar Contract */}
+      {/* HEADER */}
       <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-6 py-4 flex items-center justify-between gap-8">
-        {/* Zone 1: Brand Wordmark */}
         <div className="flex items-center gap-3 shrink-0 cursor-pointer" onClick={() => { setSelectedCategory('All'); setSearchQuery(''); }}>
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
             <Gamepad2 className="w-6 h-6 text-white" />
@@ -275,7 +256,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Zone 2: Search & Quick Links */}
         <div className="hidden md:flex items-center flex-1 max-w-xl mx-4">
           <div className="relative w-full">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -283,8 +263,8 @@ export default function App() {
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search 100+ unblocked games (e.g. 2048, Tetris, Snake)..."
-              className="w-full bg-slate-950/60 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-hidden focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
+              placeholder="Search unblocked games..."
+              className="w-full bg-slate-950/60 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-hidden focus:border-cyan-500"
             />
             {searchQuery && (
               <button
@@ -297,7 +277,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Zone 3: Primary Action & Panic Button */}
         <div className="flex items-center gap-3 shrink-0">
           <button
             onClick={() => setShowAddModal(true)}
@@ -307,7 +286,6 @@ export default function App() {
             <span>Add Game</span>
           </button>
 
-          {/* Panic Button */}
           <button
             onClick={() => setIsPanicActive(true)}
             title="Instant Panic Button (Press ` or F1)"
@@ -319,7 +297,7 @@ export default function App() {
         </div>
       </header>
 
-      {/* Mobile Search Bar */}
+      {/* Mobile Search */}
       <div className="md:hidden p-4 bg-slate-900 border-b border-slate-800">
         <div className="relative w-full">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -328,33 +306,28 @@ export default function App() {
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search unblocked games..."
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-hidden focus:border-cyan-500"
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500"
           />
         </div>
       </div>
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 space-y-8">
-        {/* HERO BANNER (Only shown on 'All' tab with no search query) */}
         {selectedCategory === 'All' && !searchQuery && (
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-950 via-slate-900 to-slate-950 border border-slate-800 p-8 sm:p-12 shadow-2xl">
             <div className="absolute -right-20 -bottom-20 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
-            <div className="absolute right-10 top-10 hidden lg:block opacity-20 pointer-events-none">
-              <Gamepad2 className="w-64 h-64 text-cyan-400" />
-            </div>
-
             <div className="relative z-10 max-w-2xl space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 text-xs font-medium border border-cyan-500/20">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>100% Unblocked & Lag-Free HTML5 Games</span>
+                <span>100% Unblocked HTML5 Arcade</span>
               </div>
-              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white text-wrap balance">
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
                 Play Anywhere. <br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-400">
                   Zero Restrictions.
                 </span>
               </h1>
               <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-                Welcome to ArcadeX. Enjoy instant access to top-rated unblocked games embedded directly in high-performance JSON architecture. Hit the <span className="text-red-400 font-bold">Panic Button</span> anytime!
+                Enjoy lag-free browser games embedded from robust JSON archives. Hit the <span className="text-red-400 font-bold">Panic Button</span> anytime!
               </p>
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <button
@@ -379,9 +352,9 @@ export default function App() {
           </div>
         )}
 
-        {/* CATEGORY FILTER BAR */}
+        {/* Categories & Filter */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-6">
-          <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0 scrollbar-none">
+          <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
             {categories.map(cat => (
               <button
                 key={cat}
@@ -398,7 +371,6 @@ export default function App() {
             ))}
           </div>
 
-          {/* Sort Selector */}
           <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
             <span className="text-xs text-slate-400 whitespace-nowrap">Sort by:</span>
             <select
@@ -413,19 +385,16 @@ export default function App() {
           </div>
         </div>
 
-        {/* GAMES GRID */}
+        {/* Grid */}
         {filteredGames.length === 0 ? (
           <div className="text-center py-20 bg-slate-900/40 rounded-3xl border border-slate-800 space-y-4">
             <div className="w-16 h-16 rounded-2xl bg-slate-800 flex items-center justify-center mx-auto text-slate-500">
               <Gamepad2 className="w-8 h-8" />
             </div>
             <h3 className="text-lg font-bold text-white">No games found</h3>
-            <p className="text-sm text-slate-400 max-w-md mx-auto">
-              We couldn't find any games matching your query or category. Try clearing your search or adding a custom game via JSON embed URL!
-            </p>
             <button
               onClick={() => { setSearchQuery(''); setSelectedCategory('All'); }}
-              className="bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-semibold px-4 py-2 rounded-xl transition-colors border border-slate-700"
+              className="bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-semibold px-4 py-2 rounded-xl"
             >
               Reset Filters
             </button>
@@ -438,7 +407,7 @@ export default function App() {
                 <div
                   key={game.id}
                   onClick={() => setActiveGame(game)}
-                  className="group bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-cyan-500/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col cursor-pointer shadow-lg hover:shadow-cyan-500/10 hover:-translate-y-1"
+                  className="group bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-cyan-500/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col cursor-pointer shadow-lg hover:-translate-y-1"
                 >
                   <div className="relative aspect-video overflow-hidden bg-slate-950">
                     <img
@@ -449,12 +418,10 @@ export default function App() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-80"></div>
                     
-                    {/* Category tag */}
                     <div className="absolute top-3 left-3 bg-slate-950/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[11px] font-medium text-cyan-400 border border-slate-800">
                       {game.category}
                     </div>
 
-                    {/* Favorite Button */}
                     <button
                       onClick={e => toggleFavorite(game.id, e)}
                       className={`absolute top-3 right-3 p-2 rounded-xl backdrop-blur-md transition-colors ${
@@ -466,9 +433,8 @@ export default function App() {
                       <Heart className={`w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}`} />
                     </button>
 
-                    {/* Play Overlay Icon */}
                     <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-slate-950/40 backdrop-blur-xs">
-                      <div className="w-12 h-12 rounded-2xl bg-cyan-500 text-slate-950 flex items-center justify-center shadow-xl shadow-cyan-500/40 transform scale-90 group-hover:scale-100 transition-transform">
+                      <div className="w-12 h-12 rounded-2xl bg-cyan-500 text-slate-950 flex items-center justify-center shadow-xl shadow-cyan-500/40">
                         <Play className="w-5 h-5 fill-slate-950 ml-0.5" />
                       </div>
                     </div>
@@ -492,7 +458,7 @@ export default function App() {
 
                     <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 font-mono">
                       <span>{(game.plays / 1000).toFixed(1)}k plays</span>
-                      <span className="text-cyan-400 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
+                      <span className="text-cyan-400 font-semibold flex items-center gap-1">
                         Play Now →
                       </span>
                     </div>
@@ -504,10 +470,9 @@ export default function App() {
         )}
       </main>
 
-      {/* GAME PLAYER MODAL */}
+      {/* GAME PLAYER MODAL WITH FALLBACK / NEW TAB OPTIONS */}
       {activeGame && (
         <div className={`fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex flex-col transition-all duration-300 ${isTheaterMode ? 'p-0' : 'p-2 sm:p-6'}`}>
-          {/* Modal Header */}
           <div className="bg-slate-900 border-b border-slate-800 px-6 py-4 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 font-bold">
@@ -525,9 +490,28 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-3">
+              <a
+                href={activeGame.embedUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="hidden sm:flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors border border-slate-700"
+                title="Open game directly in new tab if blocked"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>Open in New Tab</span>
+              </a>
+
+              <button
+                onClick={() => setIframeKey(prev => prev + 1)}
+                className="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-xl transition-colors border border-slate-700"
+                title="Reload Frame"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+
               <button
                 onClick={() => setIsTheaterMode(!isTheaterMode)}
-                className="hidden sm:flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors border border-slate-700"
+                className="hidden sm:flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors border border-slate-700"
               >
                 {isTheaterMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                 <span>{isTheaterMode ? 'Exit Theater' : 'Theater Mode'}</span>
@@ -537,25 +521,12 @@ export default function App() {
                 onClick={() => toggleFavorite(activeGame.id)}
                 className={`p-2 rounded-xl transition-colors border ${
                   favorites.includes(activeGame.id)
-                    ? 'bg-rose-500 text-white border-rose-600 shadow-md shadow-rose-500/30'
+                    ? 'bg-rose-500 text-white border-rose-600 shadow-md'
                     : 'bg-slate-800 text-slate-300 hover:text-white border-slate-700'
                 }`}
                 title="Favorite"
               >
                 <Heart className={`w-4 h-4 ${favorites.includes(activeGame.id) ? 'fill-current' : ''}`} />
-              </button>
-
-              <button
-                onClick={() => {
-                  if (document.fullscreenElement) {
-                    document.exitFullscreen();
-                  } else {
-                    document.documentElement.requestFullscreen().catch(() => {});
-                  }
-                }}
-                className="hidden md:flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors border border-slate-700"
-              >
-                <span>Fullscreen</span>
               </button>
 
               <button
@@ -568,33 +539,40 @@ export default function App() {
             </div>
           </div>
 
-          {/* Iframe Game Container */}
           <div className="flex-1 relative bg-black flex items-center justify-center overflow-hidden">
             <iframe
+              key={iframeKey}
               src={activeGame.embedUrl}
               title={activeGame.title}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
               className="w-full h-full border-0 absolute inset-0"
-              sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+              sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals"
             ></iframe>
           </div>
 
-          {/* Bottom Game Info Bar (hidden in theater mode) */}
           {!isTheaterMode && (
             <div className="bg-slate-900 border-t border-slate-800 px-6 py-3 flex items-center justify-between text-xs text-slate-400 shrink-0">
               <div className="flex items-center gap-4">
                 <span>Rating: <strong className="text-amber-400">{activeGame.rating} ★</strong></span>
                 <span>Plays: <strong className="text-slate-200">{activeGame.plays.toLocaleString()}</strong></span>
               </div>
-              <div className="text-slate-500">
-                Note: Press <kbd className="bg-slate-800 px-1.5 py-0.5 rounded text-slate-300 font-mono">`</kbd> anytime for the Panic Button.
+              <div className="flex items-center gap-3">
+                <a
+                  href={activeGame.embedUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-cyan-400 hover:underline sm:hidden"
+                >
+                  Open in New Tab
+                </a>
+                <span>Press <kbd className="bg-slate-800 px-1.5 py-0.5 rounded text-slate-300 font-mono">`</kbd> for Panic Button</span>
               </div>
             </div>
           )}
         </div>
       )}
 
-      {/* ADD CUSTOM GAME MODAL */}
+      {/* ADD MODAL */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl relative">
@@ -682,7 +660,7 @@ export default function App() {
                   value={newDesc}
                   onChange={e => setNewDesc(e.target.value)}
                   rows={2}
-                  placeholder="Brief description of the game..."
+                  placeholder="Brief description..."
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-slate-200 text-sm focus:outline-hidden focus:border-cyan-500 resize-none"
                 />
               </div>
@@ -691,13 +669,13 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl font-medium transition-colors"
+                  className="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-6 py-2.5 rounded-xl font-bold transition-all shadow-lg shadow-cyan-500/20"
+                  className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-6 py-2.5 rounded-xl font-bold shadow-lg"
                 >
                   Save & Play Game
                 </button>
@@ -707,7 +685,7 @@ export default function App() {
         </div>
       )}
 
-      {/* HOW IT WORKS INFO MODAL */}
+      {/* INFO MODAL */}
       {showInfoModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl relative">
@@ -728,21 +706,14 @@ export default function App() {
 
             <div className="space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
               <p>
-                <strong className="text-white">ArcadeX</strong> is built with pure HTML, JavaScript, and CSS (React + Tailwind CSS architecture). Every game in the arcade is stored as an iframe embed reference inside a robust JSON database.
+                <strong className="text-white">ArcadeX</strong> runs entirely on HTML, JavaScript, and CSS. Each game is loaded from a JSON file as an iframe embed. If any game blocks framing or requires a full tab, use the <strong className="text-cyan-400">Open in New Tab</strong> button in the game player!
               </p>
-              <div className="space-y-2 bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs text-slate-400">
-                <p className="text-cyan-400 font-bold">// Key Features:</p>
-                <p>• JSON-driven iframe game embeds</p>
-                <p>• Instant Panic Button (Press <kbd className="bg-slate-800 px-1.5 py-0.5 rounded text-white">`</kbd> or click red button)</p>
-                <p>• LocalStorage favorites & custom game support</p>
-                <p>• Theater mode & fullscreen support</p>
-              </div>
             </div>
 
             <div className="flex justify-end pt-4 border-t border-slate-800">
               <button
                 onClick={() => setShowInfoModal(false)}
-                className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-6 py-2.5 rounded-xl font-bold transition-all text-xs"
+                className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-6 py-2.5 rounded-xl font-bold text-xs"
               >
                 Got It
               </button>
@@ -751,9 +722,8 @@ export default function App() {
         </div>
       )}
 
-      {/* FOOTER */}
       <footer className="border-t border-slate-900 bg-slate-950 py-8 px-6 text-center text-xs text-slate-500 space-y-2">
-        <p>© 2026 ArcadeX Unblocked Games. All games embedded via JSON arcade registry.</p>
+        <p>© 2026 ArcadeX Unblocked Games. JSON-driven arcade architecture.</p>
         <p className="font-mono text-[11px]">Press <kbd className="bg-slate-900 text-slate-300 px-1.5 py-0.5 rounded border border-slate-800">`</kbd> for instant Google Classroom panic screen.</p>
       </footer>
     </div>
